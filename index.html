@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TENIME MOBILE PRO</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        :root { --accent: #7b61ff; --bg: #0b0e14; --card: #1c2128; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding-bottom: 70px; }
+        
+        /* HEADER STYLE */
+        .header { padding: 20px; display: flex; align-items: center; justify-content: space-between; }
+        .user-profile { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 35px; height: 35px; background: #333; border-radius: 50%; border: 2px solid var(--accent); }
+
+        /* BANNER STYLE (Kizoku Tensei style) */
+        .banner { width: calc(100% - 30px); margin: 0 15px; height: 180px; background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.8)), url('https://via.placeholder.com/800x400?text=Trending+Anime'); background-size: cover; border-radius: 15px; position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 15px; box-sizing: border-box; }
+        .banner-title { font-weight: bold; font-size: 18px; }
+
+        .container { padding: 15px; }
+        .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        
+        /* GRID & CARDS */
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .card { background: var(--card); border-radius: 12px; overflow: hidden; position: relative; transition: 0.3s; border: 1px solid #333; }
+        .card img { width: 100%; height: 230px; object-fit: cover; }
+        .card .badge { position: absolute; top: 10px; left: 10px; background: var(--accent); padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: bold; }
+        .card .rating { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); padding: 3px 8px; border-radius: 5px; font-size: 10px; color: #ffcc00; display: flex; align-items: center; }
+        .info { padding: 10px; font-size: 12px; font-weight: 500; height: 35px; overflow: hidden; display: flex; align-items: center; }
+
+        /* BOTTOM NAV */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #161b22; display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid #333; z-index: 999; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #888; text-decoration: none; font-size: 10px; border: none; background: none; cursor: pointer; }
+        .nav-item.active { color: var(--accent); }
+        .nav-item i { font-size: 24px; margin-bottom: 4px; }
+
+        /* SEARCH BAR */
+        .search-container { padding: 0 15px; margin-top: 15px; }
+        .search-bar { background: #1c2128; padding: 12px; border-radius: 10px; display: flex; align-items: center; gap: 10px; color: #666; }
+        .search-bar input { background: none; border: none; color: white; width: 100%; outline: none; }
+
+        /* MODAL */
+        #player-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#000; z-index:2000; overflow-y:auto; }
+        iframe { width:100%; height:250px; border:none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="user-profile">
+        <div class="avatar"></div>
+        <div>
+            <div style="font-size: 12px; color: #888;">Selamat Datang,</div>
+            <div style="font-size: 14px; font-weight: bold;">User Tenime</div>
+        </div>
+    </div>
+    <i class="material-icons">notifications</i>
+</div>
+
+<div id="main-content">
+    </div>
+
+<div class="bottom-nav">
+    <button class="nav-item active" onclick="changeMenu(this, loadHome)">
+        <i class="material-icons">home</i>
+        <span>Home</span>
+    </button>
+    <button class="nav-item" onclick="changeMenu(this, loadJadwal)">
+        <i class="material-icons">calendar_today</i>
+        <span>Jadwal</span>
+    </button>
+    <button class="nav-item" onclick="changeMenu(this, showSearch)">
+        <i class="material-icons">search</i>
+        <span>Cari</span>
+    </button>
+    <button class="nav-item" onclick="changeMenu(this, loadFav)">
+        <i class="material-icons">video_library</i>
+        <span>Favorite</span>
+    </button>
+    <button class="nav-item" onclick="changeMenu(this, loadHistory)">
+        <i class="material-icons">history</i>
+        <span>History</span>
+    </button>
+</div>
+
+<div id="player-modal">
+    <div style="padding:10px; display:flex; justify-content:space-between; align-items:center; background:#111;">
+        <span id="modal-title" style="font-weight:bold; font-size:14px;">Player</span>
+        <button style="background:red; color:white; border:none; padding:5px 15px; border-radius:4px;" onclick="closePlayer()">X</button>
+    </div>
+    <div id="video-box"></div>
+    <div id="dl-box" class="container"></div>
+    <div id="ep-list" style="padding:15px;"></div>
+</div>
+
+<script>
+    const API = "http://127.0.0.1:8080/api";
+    let history = JSON.parse(localStorage.getItem('h') || '[]');
+    let fav = JSON.parse(localStorage.getItem('f') || '[]');
+    let cur = null;
+
+    function changeMenu(el, func) {
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        el.classList.add('active');
+        func();
+    }
+
+    async function loadHome() {
+        document.getElementById('main-content').innerHTML = `
+            <div class="banner">
+                <div class="banner-title">Kizoku Tensei</div>
+            </div>
+            <div class="container">
+                <div class="section-title">New Update Anime</div>
+                <div id="home-grid" class="grid">Memuat...</div>
+            </div>`;
+        const res = await fetch(`${API}/terbaru`);
+        render(await res.json(), 'home-grid');
+    }
+
+    async function loadJadwal() {
+        document.getElementById('main-content').innerHTML = `<div class="container" id="jadwal-content">Memuat Jadwal...</div>`;
+        const res = await fetch(`${API}/jadwal`);
+        const data = await res.json();
+        let html = '<div class="section-title">Jadwal Rilis</div>';
+        data.forEach(item => {
+            html += `<div style="background:var(--accent); padding:8px; margin:15px 0 10px 0; border-radius:8px; font-size:14px; font-weight:bold;">${item.day}</div><div class="grid">`;
+            item.animes.forEach(a => html += card(a));
+            html += `</div>`;
+        });
+        document.getElementById('jadwal-content').innerHTML = html;
+    }
+
+    function showSearch() {
+        document.getElementById('main-content').innerHTML = `
+            <div class="search-container">
+                <div class="search-bar">
+                    <i class="material-icons">search</i>
+                    <input type="text" id="q" placeholder="Cari Anime Di Sini" onkeyup="if(event.key==='Enter') doSearch()">
+                </div>
+            </div>
+            <div class="container">
+                <div id="gl" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;"></div>
+                <div id="res" class="grid"></div>
+            </div>`;
+        loadGenres();
+    }
+
+    async function loadGenres() {
+        const res = await fetch(`${API}/genres`);
+        const gs = await res.json();
+        let html = "";
+        gs.forEach(g => html += `<div class="genre-btn" style="background:#333; padding:5px 12px; border-radius:20px; font-size:11px;" onclick="loadByGenre('${g.id}')">${g.name}</div>`);
+        document.getElementById('gl').innerHTML = html;
+    }
+
+    async function doSearch() {
+        const res = await fetch(`${API}/search/${document.getElementById('q').value}`);
+        render(await res.json(), 'res');
+    }
+
+    async function loadByGenre(id) {
+        document.getElementById('res').innerHTML = "Loading...";
+        const res = await fetch(`${API}/genre/${id}`);
+        render(await res.json(), 'res');
+    }
+
+    function openAnime(id, title, thumb) {
+        cur = {id, title, thumb};
+        history = history.filter(x => x.id !== id);
+        history.unshift(cur);
+        localStorage.setItem('h', JSON.stringify(history.slice(0,20)));
+        document.getElementById('player-modal').style.display = "block";
+        document.getElementById('modal-title').innerText = title;
+        loadEps(id);
+    }
+
+    async function loadEps(id) {
+        const res = await fetch(`${API}/detail/${id}`);
+        const eps = await res.json();
+        let html = `<button onclick="toggleFav()" id="fb" style="width:100%; padding:12px; border-radius:8px; border:none; margin-bottom:15px;">+ Favorite</button>`;
+        eps.forEach(e => html += `<div style="background:#222; padding:15px; margin-bottom:8px; border-radius:10px; border:1px solid #333;" onclick="play('${e.id}')">${e.title}</div>`);
+        document.getElementById('ep-list').innerHTML = html;
+        updateFavBtn();
+    }
+
+    async function play(id) {
+        document.getElementById('video-box').innerHTML = "<p style='text-align:center; padding:50px;'>Loading Video...</p>";
+        const res = await fetch(`${API}/video/${id}`);
+        const data = await res.json();
+        document.getElementById('video-box').innerHTML = `<iframe src="${data.url}" allowfullscreen></iframe>`;
+    }
+
+    function card(a) {
+        return `
+        <div class="card" onclick="openAnime('${a.id}','${a.title.replace(/'/g, "")}','${a.thumb}')">
+            <div class="badge">New</div>
+            <div class="rating"><i class="material-icons" style="font-size:10px;">star</i> 7.96</div>
+            <img src="${a.thumb}">
+            <div class="info">${a.title}</div>
+        </div>`;
+    }
+
+    function render(d, tid) {
+        let h = "";
+        if(!d || d.length===0) h = "Tidak ditemukan";
+        else d.forEach(x => h += card(x));
+        document.getElementById(tid).innerHTML = h;
+    }
+
+    function loadHistory() {
+        document.getElementById('main-content').innerHTML = `<div class="container"><div class="section-title">Terakhir Ditonton</div><div id="h-grid" class="grid"></div></div>`;
+        render(history, 'h-grid');
+    }
+
+    function loadFav() {
+        document.getElementById('main-content').innerHTML = `<div class="container"><div class="section-title">Koleksi Favorite</div><div id="f-grid" class="grid"></div></div>`;
+        render(fav, 'f-grid');
+    }
+
+    function toggleFav() {
+        if(fav.some(x => x.id === cur.id)) fav = fav.filter(x => x.id !== cur.id);
+        else fav.unshift(cur);
+        localStorage.setItem('f', JSON.stringify(fav));
+        updateFavBtn();
+    }
+
+    function updateFavBtn() {
+        const b = document.getElementById('fb');
+        if(!b) return;
+        const isFav = fav.some(x => x.id === cur.id);
+        b.innerText = isFav ? "⭐ Favorited" : "+ Favorite";
+        b.style.background = isFav ? "#444" : "#7b61ff";
+        b.style.color = "white";
+    }
+
+    function closePlayer() {
+        document.getElementById('video-box').innerHTML = "";
+        document.getElementById('player-modal').style.display = "none";
+    }
+
+    window.onload = loadHome;
+</script>
+</body>
+</html>
