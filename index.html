@@ -7,33 +7,186 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <style>
         :root { --accent: #7b61ff; --bg: #0b0e14; --card: #1c2128; }
-        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding-bottom: 70px; }
+        body { background: var(--bg); color: white; font-family: sans-serif; margin: 0; padding-bottom: 80px; }
         
-        /* HEADER STYLE */
-        .header { padding: 20px; display: flex; align-items: center; justify-content: space-between; }
-        .user-profile { display: flex; align-items: center; gap: 10px; }
-        .avatar { width: 35px; height: 35px; background: #333; border-radius: 50%; border: 2px solid var(--accent); }
-
-        /* BANNER STYLE (Kizoku Tensei style) */
-        .banner { width: calc(100% - 30px); margin: 0 15px; height: 180px; background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.8)), url('https://via.placeholder.com/800x400?text=Trending+Anime'); background-size: cover; border-radius: 15px; position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 15px; box-sizing: border-box; }
-        .banner-title { font-weight: bold; font-size: 18px; }
-
         .container { padding: 15px; }
-        .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
-        
-        /* GRID & CARDS */
         .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-        .card { background: var(--card); border-radius: 12px; overflow: hidden; position: relative; transition: 0.3s; border: 1px solid #333; }
+        .card { background: var(--card); border-radius: 12px; overflow: hidden; position: relative; border: 1px solid #333; }
         .card img { width: 100%; height: 230px; object-fit: cover; }
-        .card .badge { position: absolute; top: 10px; left: 10px; background: var(--accent); padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: bold; }
-        .card .rating { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); padding: 3px 8px; border-radius: 5px; font-size: 10px; color: #ffcc00; display: flex; align-items: center; }
-        .info { padding: 10px; font-size: 12px; font-weight: 500; height: 35px; overflow: hidden; display: flex; align-items: center; }
+        .info { padding: 10px; font-size: 11px; font-weight: bold; height: 35px; overflow: hidden; display: flex; align-items: center; }
 
-        /* BOTTOM NAV */
         .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #161b22; display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid #333; z-index: 999; }
         .nav-item { display: flex; flex-direction: column; align-items: center; color: #888; text-decoration: none; font-size: 10px; border: none; background: none; cursor: pointer; }
         .nav-item.active { color: var(--accent); }
         .nav-item i { font-size: 24px; margin-bottom: 4px; }
+
+        #player-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:var(--bg); z-index:2000; overflow-y:auto; }
+        .status-badge { padding: 5px 12px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-bottom: 10px; display: inline-block; }
+        .genre-item { background: #333; padding: 4px 10px; border-radius: 4px; font-size: 10px; margin-right: 5px; margin-bottom: 5px; display: inline-block; }
+        .synopsis { font-size: 13px; color: #aaa; line-height: 1.5; margin: 15px 0; text-align: justify; }
+        .ep-card { background: #161b22; padding: 15px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #222; }
+        iframe { width: 100%; height: 220px; border: none; background: #000; }
+        
+        .dl-container { margin-top: 15px; background: #161b22; padding: 15px; border-radius: 10px; border: 1px solid var(--accent); }
+        .dl-quality { font-size: 12px; font-weight: bold; color: var(--accent); margin-bottom: 8px; display: block; }
+        .dl-links { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .dl-links a { background: #333; color: white; padding: 5px 10px; border-radius: 4px; font-size: 10px; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<div id="main-content">
+    <div class="container">
+        <h2 style="font-size: 18px;">New Update Anime</h2>
+        <div id="home-grid" class="grid">Loading...</div>
+    </div>
+</div>
+
+<div class="bottom-nav">
+    <button class="nav-item active" onclick="changeMenu(this, loadHome)"><i class="material-icons">home</i><span>Home</span></button>
+    <button class="nav-item" onclick="changeMenu(this, loadJadwal)"><i class="material-icons">calendar_today</i><span>Jadwal</span></button>
+    <button class="nav-item" onclick="changeMenu(this, showSearch)"><i class="material-icons">search</i><span>Cari</span></button>
+    <button class="nav-item" onclick="changeMenu(this, loadFav)"><i class="material-icons">video_library</i><span>Favorite</span></button>
+    <button class="nav-item" onclick="changeMenu(this, loadHistory)"><i class="material-icons">history</i><span>History</span></button>
+</div>
+
+<div id="player-modal">
+    <div style="padding:15px; background:#111; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10;">
+        <span id="modal-title" style="font-weight:bold; font-size:14px;">Player</span>
+        <button onclick="closePlayer()" style="background:red; color:white; border:none; padding:5px 15px; border-radius:4px;">X</button>
+    </div>
+    <div id="video-box"></div>
+    <div id="dl-box" class="container"></div>
+    <div class="container">
+        <div id="det-status" class="status-badge"></div>
+        <div id="det-genres"></div>
+        <button id="fb" onclick="toggleFav()" style="width:100%; padding:12px; border-radius:8px; border:none; margin: 10px 0; font-weight:bold;">+ Favorit</button>
+        <div style="font-weight:bold; margin-bottom:5px;">Sinopsis:</div>
+        <p id="det-synopsis" class="synopsis"></p>
+        <div style="font-weight:bold; margin: 20px 0 10px 0;">Daftar Episode:</div>
+        <div id="ep-list"></div>
+    </div>
+</div>
+
+<script>
+    // GANTI LINK DI BAWAH DENGAN LINK CLOUDFLARE LO
+    const API = "https://observations-operate-ser-ref.trycloudflare.com/api";
+    
+    let history = JSON.parse(localStorage.getItem('h') || '[]');
+    let fav = JSON.parse(localStorage.getItem('f') || '[]');
+    let cur = null;
+
+    function changeMenu(el, func) {
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+        func();
+    }
+
+    async function loadHome() {
+        document.getElementById('main-content').innerHTML = `<div class="container"><h2 style="font-size:18px;">New Update</h2><div id="g" class="grid">Memuat...</div></div>`;
+        const res = await fetch(`${API}/terbaru`);
+        render(await res.json(), 'g');
+    }
+
+    async function openAnime(id, title, thumb) {
+        cur = {id, title, thumb};
+        history = history.filter(x => x.id !== id);
+        history.unshift(cur);
+        localStorage.setItem('h', JSON.stringify(history.slice(0,20)));
+        
+        document.getElementById('player-modal').style.display = "block";
+        document.getElementById('modal-title').innerText = title;
+        document.getElementById('ep-list').innerHTML = "Loading...";
+        document.getElementById('video-box').innerHTML = "";
+        document.getElementById('dl-box').innerHTML = "";
+
+        const res = await fetch(`${API}/detail/${id}`);
+        const data = await res.json();
+
+        const isOngoing = data.status && data.status.toLowerCase().includes("ongoing");
+        const statusEl = document.getElementById('det-status');
+        statusEl.innerText = isOngoing ? "Update Setiap Hari" : "Anime Tamat";
+        statusEl.style.background = isOngoing ? "#7b61ff" : "#ff4444";
+
+        document.getElementById('det-synopsis').innerText = data.sinopsis || "Tidak ada sinopsis.";
+        let gHtml = "";
+        data.genres.forEach(g => gHtml += `<span class="genre-item">${g}</span>`);
+        document.getElementById('det-genres').innerHTML = gHtml;
+
+        let epHtml = "";
+        data.episodes.forEach(e => {
+            const v = Math.floor(Math.random() * 200) + 10 + "K views";
+            epHtml += `<div class="ep-card" onclick="play('${e.id}')"><div><div style="font-size:13px; font-weight:bold;">${e.title}</div><div style="font-size:10px; color:#666; margin-top:4px;">${e.date || 'Baru Saja'} • ${v}</div></div><i class="material-icons" style="color:var(--accent)">play_circle</i></div>`;
+        });
+        document.getElementById('ep-list').innerHTML = epHtml;
+        updateFavBtn();
+    }
+
+    async function play(id) {
+        document.getElementById('video-box').innerHTML = "<p style='text-align:center; padding:30px;'>Loading Video & Resolusi...</p>";
+        const res = await fetch(`${API}/video/${id}`);
+        const data = await res.json();
+        document.getElementById('video-box').innerHTML = `<iframe src="${data.url}" allowfullscreen></iframe>`;
+        
+        let dlHtml = `<div class="dl-container"><span style="font-size:12px; font-weight:bold; display:block; margin-bottom:10px;">Pilihan Resolusi:</span>`;
+        data.downloads.forEach(dl => {
+            dlHtml += `<span class="dl-quality">${dl.quality}</span><div class="dl-links">`;
+            dl.links.forEach(l => dlHtml += `<a href="${l.url}" target="_blank">${l.host}</a>`);
+            dlHtml += `</div>`;
+        });
+        document.getElementById('dl-box').innerHTML = dlHtml + `</div>`;
+        document.getElementById('video-box').scrollIntoView({behavior: "smooth"});
+    }
+
+    function render(d, tid) {
+        let h = "";
+        d.forEach(a => h += `<div class="card" onclick="openAnime('${a.id}','${a.title.replace(/'/g, "")}','${a.thumb}')"><img src="${a.thumb}"><div class="info">${a.title}</div></div>`);
+        document.getElementById(tid).innerHTML = h;
+    }
+
+    async function loadJadwal() {
+        document.getElementById('main-content').innerHTML = `<div class="container" id="jc">Memuat...</div>`;
+        const res = await fetch(`${API}/jadwal`);
+        const data = await res.json();
+        let h = '<h2>Jadwal Rilis</h2>';
+        data.forEach(i => {
+            h += `<div style="background:var(--accent); padding:8px; border-radius:8px; margin:15px 0 10px 0;">${i.day}</div><div class="grid">`;
+            i.animes.forEach(a => h += `<div class="card" onclick="openAnime('${a.id}','${a.title.replace(/'/g, "")}','https://via.placeholder.com/150?text=Anime')"><div class="info">${a.title}</div></div>`);
+            h += '</div>';
+        });
+        document.getElementById('jc').innerHTML = h;
+    }
+
+    function showSearch() {
+        document.getElementById('main-content').innerHTML = `<div class="container"><input type="text" id="q" placeholder="Cari Anime..." style="width:100%; padding:12px; border-radius:10px; border:none; background:#1c2128; color:white;" onkeyup="if(event.key==='Enter') doSearch()"><div id="res" class="grid" style="margin-top:20px;"></div></div>`;
+    }
+    async function doSearch() {
+        const res = await fetch(`${API}/search/${document.getElementById('q').value}`);
+        render(await res.json(), 'res');
+    }
+
+    function toggleFav() {
+        if(fav.some(x => x.id === cur.id)) fav = fav.filter(x => x.id !== cur.id);
+        else fav.unshift(cur);
+        localStorage.setItem('f', JSON.stringify(fav));
+        updateFavBtn();
+    }
+
+    function updateFavBtn() {
+        const b = document.getElementById('fb'); if(!b) return;
+        const isFav = fav.some(x => x.id === cur.id);
+        b.innerText = isFav ? "⭐ Favorited" : "+ Favorit";
+        b.style.background = isFav ? "#444" : "#7b61ff";
+        b.style.color = "white";
+    }
+
+    function loadFav() { document.getElementById('main-content').innerHTML = `<div class="container"><h2>Favorit</h2><div id="fg" class="grid"></div></div>`; render(fav, 'fg'); }
+    function loadHistory() { document.getElementById('main-content').innerHTML = `<div class="container"><h2>History</h2><div id="hg" class="grid"></div></div>`; render(history, 'hg'); }
+    function closePlayer() { document.getElementById('player-modal').style.display = "none"; document.getElementById('video-box').innerHTML = ""; }
+    window.onload = loadHome;
+</script>
+</body>
+</html>
 
         /* SEARCH BAR */
         .search-container { padding: 0 15px; margin-top: 15px; }
